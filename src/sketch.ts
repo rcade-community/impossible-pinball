@@ -3,6 +3,7 @@ import { SYSTEM } from '@rcade/plugin-input-classic';
 import { Flipper, SteelBall } from './models';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from './constants';
 import { draw } from './drawing';
+import { ButtonA, ButtonB } from './ui';
 
 const sketch = (p: p5) => {
     let gameStarted = false;
@@ -53,6 +54,14 @@ const sketch = (p: p5) => {
             }
             return;
         }
+
+        ButtonA.tick();
+        ButtonB.tick();
+        const [flipperL, flipperR] = flippers;
+        if (ButtonA.newlyPressed()) flipperL.activate();
+        if (ButtonA.newlyUnpressed()) flipperL.deactivate();
+        if (ButtonB.newlyPressed()) flipperR.activate();
+        if (ButtonB.newlyUnpressed()) flipperR.deactivate();
 
         const objects = [...balls, ...flippers];
         for (let i = 0; i < objects.length; i += 1) {

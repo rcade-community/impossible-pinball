@@ -105,6 +105,8 @@ export class Flipper implements MovableObject {
     // Whether the flipper extends to the right (left flipper) or to the left (right flipper)
     handedness: 'left' | 'right';
 
+    isActivated: boolean = false;
+
     constructor({
         x,
         y,
@@ -155,7 +157,27 @@ export class Flipper implements MovableObject {
         return { a: { ...this.pivot }, b: this.getTipPosition() };
     }
 
+    activate() {
+        this.isActivated = true;
+    }
+
+    deactivate() {
+        this.isActivated = false;
+    }
+
     updatePosition(deltaTimeMs: Milliseconds) {
-        // TODO
+        const targetAngle = this.isActivated
+            ? this.flippedAngle
+            : this.restAngle;
+        const speed = this.isActivated ? this.flipSpeed : this.returnSpeed;
+        const maxDelta = speed * (deltaTimeMs / 1000);
+        const delta = targetAngle - this.angle;
+
+        if (Math.abs(delta) <= maxDelta) {
+            this.angle = targetAngle;
+            return;
+        }
+
+        this.angle += Math.sign(delta) * maxDelta;
     }
 }
