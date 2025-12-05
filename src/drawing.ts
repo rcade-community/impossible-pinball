@@ -1,5 +1,5 @@
 import { p5InstanceExtensions } from 'p5';
-import { Flipper, SteelBall } from './models';
+import { Bumper, Flipper, SteelBall } from './models';
 
 export function drawBall(p: p5InstanceExtensions, ball: SteelBall) {
     const { x, y } = ball.position;
@@ -35,12 +35,24 @@ export function drawFlipper(p: p5InstanceExtensions, flipper: Flipper) {
     p.pop();
 }
 
-type DrawableObject = SteelBall | Flipper;
+export function drawBumper(p: p5InstanceExtensions, bumper: Bumper) {
+    p.push();
+    p.noStroke();
+    p.fill(180, 80, 200);
+    p.circle(bumper.position.x, bumper.position.y, bumper.radius * 2);
+    p.fill(240);
+    p.circle(bumper.position.x, bumper.position.y, bumper.radius * 1.2);
+    p.pop();
+}
+
+type DrawableObject = SteelBall | Flipper | Bumper;
 
 export function draw(p: p5InstanceExtensions, object: DrawableObject) {
     if (object instanceof SteelBall) {
         drawBall(p, object);
     } else if (object instanceof Flipper) {
         drawFlipper(p, object);
+    } else if (object instanceof Bumper) {
+        drawBumper(p, object);
     }
 }

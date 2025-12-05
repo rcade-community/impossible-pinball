@@ -2,6 +2,8 @@ import { p5InstanceExtensions } from 'p5';
 import {
     DEFAULT_BALL_SIZE,
     DEFAULT_BALL_DRAG,
+    DEFAULT_BUMPER_BOUNCINESS,
+    DEFAULT_BUMPER_RADIUS,
     DEFAULT_FLIPPER_LENGTH,
     DEFAULT_FLIPPER_THICKNESS,
     DEFAULT_GRAVITY,
@@ -33,6 +35,10 @@ type Acceleration = {
     ax: Pixels;
     ay: Pixels;
 };
+
+export interface StationaryObject {
+    bounciness: number;
+}
 
 interface MovableObject {
     updatePosition(deltaTimeMs: Milliseconds): void;
@@ -86,6 +92,28 @@ export class SteelBall implements MovableObject {
             vx: newVx * damping,
             vy: newVy * damping,
         };
+    }
+}
+
+export class Bumper implements StationaryObject {
+    position: Position;
+    radius: Pixels;
+    bounciness: number;
+
+    constructor({
+        x,
+        y,
+        radius = DEFAULT_BUMPER_RADIUS,
+        bounciness = DEFAULT_BUMPER_BOUNCINESS,
+    }: {
+        x: Pixels;
+        y: Pixels;
+        radius?: Pixels;
+        bounciness?: number;
+    }) {
+        this.position = { x, y };
+        this.radius = radius;
+        this.bounciness = bounciness;
     }
 }
 

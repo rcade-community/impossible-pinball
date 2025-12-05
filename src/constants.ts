@@ -7,6 +7,8 @@ export const DEFAULT_BALL_DRAG = 0.98; // per-second velocity damping
 export const DEFAULT_FLIPPER_THICKNESS = 8;
 export const DEFAULT_FLIPPER_LENGTH = 50;
 export const DEFAULT_FLIPPER_RESTITUTION = 0.85;
+export const DEFAULT_BUMPER_RADIUS = 14;
+export const DEFAULT_BUMPER_BOUNCINESS = 0.9;
 export const DEFAULT_LEFT_FLIPPER_ANGLES = {
     restAngle: 0.65,
     flippedAngle: 0.35 * -1,

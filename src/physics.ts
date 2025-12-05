@@ -1,4 +1,4 @@
-import { Flipper, SteelBall } from './models';
+import { Bumper, Flipper, StationaryObject, SteelBall } from './models';
 import { DEFAULT_FLIPPER_RESTITUTION } from './constants';
 
 type Point = { x: number; y: number };
@@ -51,6 +51,39 @@ export function resolveBallFlipperCollision(
     const vn = vx * normal.x + vy * normal.y;
     if (vn < 0) {
         const bounce = (1 + DEFAULT_FLIPPER_RESTITUTION) * vn;
+        ball.velocity.vx = vx - bounce * normal.x;
+        ball.velocity.vy = vy - bounce * normal.y;
+    }
+
+    return true;
+}
+
+export function resolveBallBumperCollisions(
+    ball: SteelBall,
+    obstacle: Bumper,
+): boolean {
+    const dx = ball.position.x - obstacle.position.x;
+    const dy = ball.position.y - obstacle.position.y;
+    const ballRadius = ball.size.width * 0.5;
+    const maxDistance = ballRadius + obstacle.radius;
+    const distanceSq = dx * dx + dy * dy;
+
+    if (distanceSq > maxDistance * maxDistance) {
+        return false;
+    }
+
+    const distance = Math.sqrt(distanceSq) || 0.0001;
+    const normal = { x: dx / distance, y: dy / distance };
+    const penetration = maxDistance - distance;
+
+    ball.position.x += normal.x * penetration;
+    ball.position.y += normal.y * penetration;
+
+    const { vx, vy } = ball.velocity;
+    const vn = vx * normal.x + vy * normal.y;
+    if (vn < 0) {
+        const restitution = obstacle.bounciness;
+        const bounce = (1 + restitution) * vn;
         ball.velocity.vx = vx - bounce * normal.x;
         ball.velocity.vy = vy - bounce * normal.y;
     }

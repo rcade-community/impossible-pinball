@@ -1,15 +1,81 @@
 import p5 from 'p5';
 import { SYSTEM } from '@rcade/plugin-input-classic';
-import { Flipper, SteelBall } from './models';
+import { Bumper, Flipper, SteelBall } from './models';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from './constants';
 import { draw } from './drawing';
 import { ButtonA, ButtonB } from './ui';
-import { resolveBallFlipperCollision } from './physics';
+import {
+    resolveBallFlipperCollision,
+    resolveBallBumperCollisions,
+} from './physics';
+
+class GameObjects {
+    balls: SteelBall[];
+    flipperL: Flipper;
+    flipperR: Flipper;
+    bumpers: Bumper[];
+
+    constructor({
+        flipperL,
+        flipperR,
+        balls,
+        bumpers,
+    }: {
+        balls: SteelBall[];
+        flipperL: Flipper;
+        flipperR: Flipper;
+        bumpers: Bumper[];
+    }) {
+        this.balls = balls;
+        this.flipperL = flipperL;
+        this.flipperR = flipperR;
+        this.bumpers = bumpers;
+    }
+
+    allObjects() {
+        return [...this.balls, ...this.bumpers, this.flipperL, this.flipperR];
+    }
+}
+
+const initializeNewGame = (): GameObjects => {
+    return new GameObjects({
+        balls: [
+            new SteelBall({
+                x: SCREEN_WIDTH - 125,
+                y: 0,
+            }),
+        ],
+        flipperL: new Flipper({
+            handedness: 'left',
+            x: 100,
+            y: SCREEN_HEIGHT - 50,
+        }),
+        flipperR: new Flipper({
+            handedness: 'right',
+            x: SCREEN_WIDTH - 100,
+            y: SCREEN_HEIGHT - 50,
+        }),
+        bumpers: [
+            // Keep bumpers higher and off the center line to leave a clear path down
+            new Bumper({
+                x: SCREEN_WIDTH / 2 - 80,
+                y: SCREEN_HEIGHT / 3,
+            }),
+            new Bumper({
+                x: SCREEN_WIDTH / 2 + 80,
+                y: SCREEN_HEIGHT / 3,
+            }),
+            new Bumper({
+                x: SCREEN_WIDTH / 2,
+                y: SCREEN_HEIGHT / 4,
+            }),
+        ],
+    });
+};
 
 const sketch = (p: p5) => {
     let gameStarted = false;
-    let balls: SteelBall[] = [];
-    let flippers: Flipper[] = [];
+    let gameObjects: GameObjects;
 
     p.setup = () => {
         p.createCanvas(SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -34,31 +100,16 @@ const sketch = (p: p5) => {
             if (SYSTEM.ONE_PLAYER) {
                 // Initialize game
                 gameStarted = true;
-                balls.push(
-                    new SteelBall({
-                        x: SCREEN_WIDTH - 125,
-                        y: 0,
-                    }),
-                );
-                flippers = [
-                    new Flipper({
-                        handedness: 'left',
-                        x: 100,
-                        y: SCREEN_HEIGHT - 50,
-                    }),
-                    new Flipper({
-                        handedness: 'right',
-                        x: SCREEN_WIDTH - 100,
-                        y: SCREEN_HEIGHT - 50,
-                    }),
-                ];
+                gameObjects = initializeNewGame();
             }
             return;
         }
 
         ButtonA.tick();
         ButtonB.tick();
-        const [flipperL, flipperR] = flippers;
+
+        const { balls, flipperL, flipperR, bumpers } = gameObjects;
+
         if (ButtonA.newlyPressed()) flipperL.activate();
         if (ButtonA.newlyUnpressed()) flipperL.deactivate();
         if (ButtonB.newlyPressed()) flipperR.activate();
@@ -72,14 +123,14 @@ const sketch = (p: p5) => {
         for (let i = 0; i < balls.length; i += 1) {
             const ball = balls[i];
             ball.updatePosition(p.deltaTime);
-            for (let j = 0; j < flippers.length; j += 1) {
-                resolveBallFlipperCollision(ball, flippers[j]);
+            resolveBallFlipperCollision(ball, flipperL);
+            resolveBallFlipperCollision(ball, flipperR);
+            for (let j = 0; j < bumpers.length; j += 1) {
+                resolveBallBumperCollisions(ball, bumpers[j]);
             }
         }
 
-        // Draw all objects after state updates.
-        for (let i = 0; i < balls.length; i += 1) draw(p, balls[i]);
-        for (let i = 0; i < flippers.length; i += 1) draw(p, flippers[i]);
+        gameObjects.allObjects().forEach(draw.bind(null, p));
     };
 };
 
