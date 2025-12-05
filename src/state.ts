@@ -43,14 +43,18 @@ export class GameObjects {
     }
 }
 
+export const spawnBall = () => {
+    // Get a number between 25 and 45
+    const randomOffset = Math.floor(Math.random() * 20) + 35;
+    return new SteelBall({
+        x: SCREEN_WIDTH / 2 + randomOffset,
+        y: 0,
+    });
+};
+
 export const initializeNewGame = (): GameObjects => {
     return new GameObjects({
-        balls: [
-            new SteelBall({
-                x: SCREEN_WIDTH - 125,
-                y: 0,
-            }),
-        ],
+        balls: [spawnBall()],
         flipperL: new Flipper({
             handedness: 'left',
             x: 110,

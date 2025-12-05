@@ -2,9 +2,9 @@ import p5 from 'p5';
 import { SYSTEM } from '@rcade/plugin-input-classic';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from './constants';
 import { draw } from './drawing';
-import { ButtonA, ButtonB } from './ui';
+import { ButtonA, ButtonB, DpadDown } from './ui';
 import { resolveCollisions } from './physics';
-import { GameObjects, initializeNewGame } from './state';
+import { GameObjects, initializeNewGame, spawnBall } from './state';
 
 const sketch = (p: p5) => {
     let gameStarted = false;
@@ -40,6 +40,7 @@ const sketch = (p: p5) => {
 
         ButtonA.tick();
         ButtonB.tick();
+        DpadDown.tick();
 
         const { balls, flipperL, flipperR, bumpers, walls } = gameObjects;
 
@@ -60,6 +61,16 @@ const sketch = (p: p5) => {
                 .allCollideableObjects()
                 .forEach(resolveCollisions.bind(null, ball));
         }
+
+        // Drop a new ball on DPAD down
+        if (DpadDown.newlyPressed()) {
+            gameObjects.balls.push(spawnBall());
+        }
+
+        // Remove balls that have fallen below the screen
+        gameObjects.balls = gameObjects.balls.filter(
+            (ball) => ball.position.y - ball.size.height * 0.5 <= SCREEN_HEIGHT,
+        );
 
         gameObjects.allObjects().forEach(draw.bind(null, p));
     };
