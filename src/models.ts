@@ -1,6 +1,7 @@
 import { p5InstanceExtensions } from 'p5';
 import {
     DEFAULT_BALL_SIZE,
+    DEFAULT_BALL_DRAG,
     DEFAULT_FLIPPER_LENGTH,
     DEFAULT_FLIPPER_THICKNESS,
     DEFAULT_GRAVITY,
@@ -78,9 +79,12 @@ export class SteelBall implements MovableObject {
             x: x + vx * deltaTimeSec,
             y: y + vy * deltaTimeSec,
         };
+        const newVx = vx + ax * deltaTimeSec;
+        const newVy = vy + ay * deltaTimeSec;
+        const damping = Math.pow(DEFAULT_BALL_DRAG, deltaTimeSec);
         this.velocity = {
-            vx: vx + ax * deltaTimeSec,
-            vy: vy + ay * deltaTimeSec,
+            vx: newVx * damping,
+            vy: newVy * damping,
         };
     }
 }

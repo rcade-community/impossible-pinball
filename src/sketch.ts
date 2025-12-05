@@ -4,6 +4,7 @@ import { Flipper, SteelBall } from './models';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from './constants';
 import { draw } from './drawing';
 import { ButtonA, ButtonB } from './ui';
+import { resolveBallFlipperCollision } from './physics';
 
 const sketch = (p: p5) => {
     let gameStarted = false;
@@ -35,7 +36,7 @@ const sketch = (p: p5) => {
                 gameStarted = true;
                 balls.push(
                     new SteelBall({
-                        x: SCREEN_WIDTH / 2,
+                        x: SCREEN_WIDTH - 125,
                         y: 0,
                     }),
                 );
@@ -63,12 +64,22 @@ const sketch = (p: p5) => {
         if (ButtonB.newlyPressed()) flipperR.activate();
         if (ButtonB.newlyUnpressed()) flipperR.deactivate();
 
-        const objects = [...balls, ...flippers];
-        for (let i = 0; i < objects.length; i += 1) {
-            const object = objects[i];
-            object.updatePosition(p.deltaTime);
-            draw(p, object);
+        // Update flippers first so collision sees their current pose.
+        flipperL.updatePosition(p.deltaTime);
+        flipperR.updatePosition(p.deltaTime);
+
+        // Update balls, then resolve collisions against flippers.
+        for (let i = 0; i < balls.length; i += 1) {
+            const ball = balls[i];
+            ball.updatePosition(p.deltaTime);
+            for (let j = 0; j < flippers.length; j += 1) {
+                resolveBallFlipperCollision(ball, flippers[j]);
+            }
         }
+
+        // Draw all objects after state updates.
+        for (let i = 0; i < balls.length; i += 1) draw(p, balls[i]);
+        for (let i = 0; i < flippers.length; i += 1) draw(p, flippers[i]);
     };
 };
 
