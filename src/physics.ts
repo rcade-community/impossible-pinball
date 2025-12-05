@@ -1,4 +1,10 @@
-import { Bumper, Flipper, StationaryObject, SteelBall } from './models';
+import {
+    Bumper,
+    Flipper,
+    StationarySegment,
+    SteelBall,
+    WallSegment,
+} from './models';
 import { DEFAULT_FLIPPER_RESTITUTION } from './constants';
 
 type Point = { x: number; y: number };
@@ -58,14 +64,11 @@ export function resolveBallFlipperCollision(
     return true;
 }
 
-export function resolveBallBumperCollisions(
-    ball: SteelBall,
-    obstacle: Bumper,
-): boolean {
-    const dx = ball.position.x - obstacle.position.x;
-    const dy = ball.position.y - obstacle.position.y;
+export function resolveBallBumperCollision(ball: SteelBall, bumper: Bumper) {
+    const dx = ball.position.x - bumper.position.x;
+    const dy = ball.position.y - bumper.position.y;
     const ballRadius = ball.size.width * 0.5;
-    const maxDistance = ballRadius + obstacle.radius;
+    const maxDistance = ballRadius + bumper.radius;
     const distanceSq = dx * dx + dy * dy;
 
     if (distanceSq > maxDistance * maxDistance) {
@@ -82,11 +85,65 @@ export function resolveBallBumperCollisions(
     const { vx, vy } = ball.velocity;
     const vn = vx * normal.x + vy * normal.y;
     if (vn < 0) {
-        const restitution = obstacle.bounciness;
+        const restitution = bumper.bounciness;
         const bounce = (1 + restitution) * vn;
         ball.velocity.vx = vx - bounce * normal.x;
         ball.velocity.vy = vy - bounce * normal.y;
     }
 
     return true;
+}
+
+export function resolveBallSegmentCollision(
+    ball: SteelBall,
+    segment: StationarySegment,
+): boolean {
+    const ballRadius = ball.size.width * 0.5;
+    const segmentRadius = segment.thickness * 0.5;
+    const maxDistance = ballRadius + segmentRadius;
+
+    const closest = closestPointOnSegment(
+        segment.start,
+        segment.end,
+        ball.position,
+    );
+    const dx = ball.position.x - closest.x;
+    const dy = ball.position.y - closest.y;
+    const distanceSq = dx * dx + dy * dy;
+
+    if (distanceSq > maxDistance * maxDistance) {
+        return false;
+    }
+
+    const distance = Math.sqrt(distanceSq) || 0.0001;
+    const normal = { x: dx / distance, y: dy / distance };
+    const penetration = maxDistance - distance;
+
+    ball.position.x += normal.x * penetration;
+    ball.position.y += normal.y * penetration;
+
+    const { vx, vy } = ball.velocity;
+    const vn = vx * normal.x + vy * normal.y;
+    if (vn < 0) {
+        const restitution = segment.restitution;
+        const bounce = (1 + restitution) * vn;
+        ball.velocity.vx = vx - bounce * normal.x;
+        ball.velocity.vy = vy - bounce * normal.y;
+    }
+
+    return true;
+}
+
+type CollideableObject = Flipper | Bumper | WallSegment;
+
+export function resolveCollisions(ball: SteelBall, object: CollideableObject) {
+    if (object instanceof Flipper) {
+        resolveBallFlipperCollision(ball, object);
+    } else if (object instanceof Bumper) {
+        resolveBallBumperCollision(ball, object);
+    } else if (object instanceof WallSegment) {
+        resolveBallSegmentCollision(ball, object);
+    } else {
+        throw new Error('Cannot resolve collisions for unrecognized object');
+    }
 }

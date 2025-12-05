@@ -1,5 +1,5 @@
 import { p5InstanceExtensions } from 'p5';
-import { Bumper, Flipper, SteelBall } from './models';
+import { Bumper, Flipper, SteelBall, WallSegment } from './models';
 
 export function drawBall(p: p5InstanceExtensions, ball: SteelBall) {
     const { x, y } = ball.position;
@@ -45,7 +45,15 @@ export function drawBumper(p: p5InstanceExtensions, bumper: Bumper) {
     p.pop();
 }
 
-type DrawableObject = SteelBall | Flipper | Bumper;
+export function drawWallSegment(p: p5InstanceExtensions, wall: WallSegment) {
+    p.push();
+    p.stroke(120, 170, 220);
+    p.strokeWeight(wall.thickness);
+    p.line(wall.start.x, wall.start.y, wall.end.x, wall.end.y);
+    p.pop();
+}
+
+type DrawableObject = SteelBall | Flipper | Bumper | WallSegment;
 
 export function draw(p: p5InstanceExtensions, object: DrawableObject) {
     if (object instanceof SteelBall) {
@@ -54,5 +62,9 @@ export function draw(p: p5InstanceExtensions, object: DrawableObject) {
         drawFlipper(p, object);
     } else if (object instanceof Bumper) {
         drawBumper(p, object);
+    } else if (object instanceof WallSegment) {
+        drawWallSegment(p, object);
+    } else {
+        throw new Error('Cannot draw unrecognized object');
     }
 }

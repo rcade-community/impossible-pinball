@@ -9,11 +9,13 @@ export const DEFAULT_FLIPPER_LENGTH = 50;
 export const DEFAULT_FLIPPER_RESTITUTION = 0.85;
 export const DEFAULT_BUMPER_RADIUS = 14;
 export const DEFAULT_BUMPER_BOUNCINESS = 0.9;
+export const DEFAULT_WALL_THICKNESS = 6;
+export const DEFAULT_WALL_RESTITUTION = 0.8;
 export const DEFAULT_LEFT_FLIPPER_ANGLES = {
-    restAngle: 0.65,
+    restAngle: 0.6,
     flippedAngle: 0.35 * -1,
 };
 export const DEFAULT_RIGHT_FLIPPER_ANGLES = {
-    restAngle: 0.65 * -1,
+    restAngle: 0.6 * -1,
     flippedAngle: 0.35,
 };

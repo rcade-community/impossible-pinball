@@ -9,6 +9,8 @@ import {
     DEFAULT_GRAVITY,
     DEFAULT_LEFT_FLIPPER_ANGLES,
     DEFAULT_RIGHT_FLIPPER_ANGLES,
+    DEFAULT_WALL_RESTITUTION,
+    DEFAULT_WALL_THICKNESS,
 } from './constants';
 
 type Pixels = number;
@@ -37,7 +39,16 @@ type Acceleration = {
 };
 
 export interface StationaryObject {
+    position: Position;
+    radius: Pixels;
     bounciness: number;
+}
+
+export interface StationarySegment {
+    start: Position;
+    end: Position;
+    thickness: Pixels;
+    restitution: number;
 }
 
 interface MovableObject {
@@ -114,6 +125,30 @@ export class Bumper implements StationaryObject {
         this.position = { x, y };
         this.radius = radius;
         this.bounciness = bounciness;
+    }
+}
+
+export class WallSegment implements StationarySegment {
+    start: Position;
+    end: Position;
+    thickness: Pixels;
+    restitution: number;
+
+    constructor({
+        start,
+        end,
+        thickness = DEFAULT_WALL_THICKNESS,
+        restitution = DEFAULT_WALL_RESTITUTION,
+    }: {
+        start: Position;
+        end: Position;
+        thickness?: Pixels;
+        restitution?: number;
+    }) {
+        this.start = start;
+        this.end = end;
+        this.thickness = thickness;
+        this.restitution = restitution;
     }
 }
 
