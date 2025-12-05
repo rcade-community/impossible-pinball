@@ -25,9 +25,14 @@ const sketch = (p: p5) => {
             p.text('Press 1P START', SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2);
             p.textSize(12);
             p.text(
-                'Use D-PAD to move',
+                'A for left flipper; B for right flipper',
                 SCREEN_WIDTH / 2,
                 SCREEN_HEIGHT / 2 + 30,
+            );
+            p.text(
+                'Down on joystick for more balls',
+                SCREEN_WIDTH / 2,
+                SCREEN_HEIGHT / 2 + 60,
             );
 
             if (SYSTEM.ONE_PLAYER) {

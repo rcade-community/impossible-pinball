@@ -4,7 +4,7 @@
     "display_name": "Impossible Pinball",
     "description": "Pinball for the RCade",
     "visibility": "internal",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "authors": {
         "display_name": "Dylan Nelson"
     },
