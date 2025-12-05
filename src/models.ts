@@ -1,0 +1,161 @@
+import { p5InstanceExtensions } from 'p5';
+import {
+    DEFAULT_BALL_SIZE,
+    DEFAULT_FLIPPER_LENGTH,
+    DEFAULT_FLIPPER_THICKNESS,
+    DEFAULT_GRAVITY,
+    DEFAULT_LEFT_FLIPPER_ANGLES,
+    DEFAULT_RIGHT_FLIPPER_ANGLES,
+} from './constants';
+
+type Pixels = number;
+type Radians = number;
+type RadiansPerSecond = number;
+type Milliseconds = number;
+
+type Size = {
+    width: Pixels;
+    height: Pixels;
+};
+
+type Position = {
+    x: Pixels;
+    y: Pixels;
+};
+
+type Velocity = {
+    vx: Pixels;
+    vy: Pixels;
+};
+
+type Acceleration = {
+    ax: Pixels;
+    ay: Pixels;
+};
+
+interface MovableObject {
+    updatePosition(deltaTimeMs: Milliseconds): void;
+}
+
+export class SteelBall implements MovableObject {
+    size: Size;
+    position: Position;
+    velocity: Velocity;
+    acceleration: Acceleration;
+
+    constructor({
+        height = DEFAULT_BALL_SIZE,
+        width = DEFAULT_BALL_SIZE,
+        x,
+        y,
+        vx = 0,
+        vy = 0,
+        ax = 0,
+        ay = DEFAULT_GRAVITY,
+    }: {
+        height?: Pixels;
+        width?: Pixels;
+        x: Pixels;
+        y: Pixels;
+        vx?: Pixels;
+        vy?: Pixels;
+        ax?: Pixels;
+        ay?: Pixels;
+    }) {
+        this.size = { height, width };
+        this.position = { x, y };
+        this.velocity = { vx, vy };
+        this.acceleration = { ax, ay };
+    }
+
+    updatePosition(deltaTimeMs: Milliseconds) {
+        const deltaTimeSec = deltaTimeMs / 1000;
+        const { acceleration, position, velocity } = this;
+        const { x, y } = position;
+        const { ax, ay } = acceleration;
+        const { vx, vy } = velocity;
+        this.position = {
+            x: x + vx * deltaTimeSec,
+            y: y + vy * deltaTimeSec,
+        };
+        this.velocity = {
+            vx: vx + ax * deltaTimeSec,
+            vy: vy + ay * deltaTimeSec,
+        };
+    }
+}
+
+export class Flipper implements MovableObject {
+    // Fixed pivot point in world space
+    pivot: Position;
+
+    // Shape
+    length: Pixels;
+    thickness: Pixels;
+
+    // Rotation state
+    angle: Radians;
+
+    // Controls / limits
+    restAngle: Radians;
+    flippedAngle: Radians;
+    flipSpeed: RadiansPerSecond; // how fast it moves when pressed
+    returnSpeed: RadiansPerSecond; // how fast it returns when released
+
+    // Whether the flipper extends to the right (left flipper) or to the left (right flipper)
+    handedness: 'left' | 'right';
+
+    constructor({
+        x,
+        y,
+        thickness = DEFAULT_FLIPPER_THICKNESS,
+        length = DEFAULT_FLIPPER_LENGTH,
+        handedness,
+        restAngle = handedness === 'right'
+            ? DEFAULT_RIGHT_FLIPPER_ANGLES.restAngle
+            : DEFAULT_LEFT_FLIPPER_ANGLES.restAngle,
+        flippedAngle = handedness === 'left'
+            ? DEFAULT_LEFT_FLIPPER_ANGLES.flippedAngle
+            : DEFAULT_RIGHT_FLIPPER_ANGLES.flippedAngle,
+        flipSpeed = 14,
+        returnSpeed = 10,
+    }: {
+        x: Pixels;
+        y: Pixels;
+        length?: Pixels;
+        handedness: 'left' | 'right';
+        restAngle?: Radians;
+        flippedAngle?: Radians;
+        flipSpeed?: RadiansPerSecond;
+        returnSpeed?: RadiansPerSecond;
+        thickness?: Pixels;
+    }) {
+        this.pivot = { x, y };
+        this.length = length;
+        this.thickness = thickness;
+        this.handedness = handedness;
+
+        this.restAngle = restAngle;
+        this.flippedAngle = flippedAngle;
+        this.flipSpeed = flipSpeed;
+        this.returnSpeed = returnSpeed;
+
+        this.angle = restAngle;
+    }
+
+    getTipPosition(): Position {
+        const dir = this.handedness === 'left' ? 1 : -1;
+        return {
+            x: this.pivot.x + Math.cos(this.angle) * this.length * dir,
+            y: this.pivot.y + Math.sin(this.angle) * this.length * dir,
+        };
+    }
+
+    getSegment(): { a: Position; b: Position } {
+        return { a: { ...this.pivot }, b: this.getTipPosition() };
+    }
+
+    updatePosition(deltaTimeMs: Milliseconds) {
+        // TODO
+    }
+}

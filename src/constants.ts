@@ -1,0 +1,15 @@
+// Rcade game dimensions
+export const SCREEN_WIDTH = 336;
+export const SCREEN_HEIGHT = 262;
+export const DEFAULT_GRAVITY = 3 * SCREEN_HEIGHT;
+export const DEFAULT_BALL_SIZE = 15;
+export const DEFAULT_FLIPPER_THICKNESS = 8;
+export const DEFAULT_FLIPPER_LENGTH = 50;
+export const DEFAULT_LEFT_FLIPPER_ANGLES = {
+    restAngle: 0.65,
+    flippedAngle: 0.35 * -1,
+};
+export const DEFAULT_RIGHT_FLIPPER_ANGLES = {
+    restAngle: 0.65 * -1,
+    flippedAngle: 0.35,
+};
