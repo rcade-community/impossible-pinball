@@ -1,17 +1,17 @@
 {
-  "$schema": "https://rcade.dev/manifest.schema.json",
-  "name": "impossible-pinball",
-  "display_name": "Impossible Pinball",
-  "description": "Pinball for the RCade",
-  "visibility": "private",
-  "version": "1.0.0",
-  "authors": {
-    "display_name": "Dylan Nelson"
-  },
-  "dependencies": [
-    {
-      "name": "@rcade/input-classic",
-      "version": "1.0.0"
-    }
-  ]
+    "$schema": "https://rcade.dev/manifest.schema.json",
+    "name": "impossible-pinball",
+    "display_name": "Impossible Pinball",
+    "description": "Pinball for the RCade",
+    "visibility": "internal",
+    "version": "1.0.1",
+    "authors": {
+        "display_name": "Dylan Nelson"
+    },
+    "dependencies": [
+        {
+            "name": "@rcade/input-classic",
+            "version": "1.0.0"
+        }
+    ]
 }
