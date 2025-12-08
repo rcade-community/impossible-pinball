@@ -1,4 +1,4 @@
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from './constants';
+import { GAME_SCALE, SCREEN_HEIGHT, SCREEN_WIDTH } from './constants';
 import { Bumper, Flipper, SteelBall, WallSegment } from './models';
 
 export class GameObjects {
@@ -47,32 +47,34 @@ export const spawnBall = () => {
     // Get a number between 25 and 45
     const randomOffset = Math.floor(Math.random() * 20) + 35;
     return new SteelBall({
-        x: SCREEN_WIDTH / 2 + randomOffset,
+        x: SCREEN_WIDTH / 2 + randomOffset * GAME_SCALE,
         y: 0,
     });
 };
 
 export const initializeNewGame = (): GameObjects => {
+    const s = (v: number) => v * GAME_SCALE;
+
     return new GameObjects({
         balls: [spawnBall()],
         flipperL: new Flipper({
             handedness: 'left',
-            x: 110,
-            y: SCREEN_HEIGHT - 50,
+            x: s(155),
+            y: SCREEN_HEIGHT - s(50),
         }),
         flipperR: new Flipper({
             handedness: 'right',
-            x: SCREEN_WIDTH - 110,
-            y: SCREEN_HEIGHT - 50,
+            x: SCREEN_WIDTH - s(155),
+            y: SCREEN_HEIGHT - s(50),
         }),
         bumpers: [
             // Keep bumpers higher and off the center line to leave a clear path down
             new Bumper({
-                x: SCREEN_WIDTH / 2 - 80,
+                x: SCREEN_WIDTH / 2 - s(80),
                 y: SCREEN_HEIGHT / 3,
             }),
             new Bumper({
-                x: SCREEN_WIDTH / 2 + 80,
+                x: SCREEN_WIDTH / 2 + s(80),
                 y: SCREEN_HEIGHT / 3,
             }),
             new Bumper({
@@ -83,21 +85,21 @@ export const initializeNewGame = (): GameObjects => {
         walls: [
             // Vertical side walls
             new WallSegment({
-                start: { x: 18, y: 0 },
-                end: { x: 18, y: SCREEN_HEIGHT - 90 },
+                start: { x: s(18), y: 0 },
+                end: { x: s(18), y: SCREEN_HEIGHT - s(90) },
             }),
             new WallSegment({
-                start: { x: SCREEN_WIDTH - 18, y: 0 },
-                end: { x: SCREEN_WIDTH - 18, y: SCREEN_HEIGHT - 90 },
+                start: { x: SCREEN_WIDTH - s(18), y: 0 },
+                end: { x: SCREEN_WIDTH - s(18), y: SCREEN_HEIGHT - s(90) },
             }),
             // Sloped guides to feed balls back to flippers
             new WallSegment({
-                start: { x: 18, y: SCREEN_HEIGHT - 90 },
-                end: { x: 105, y: SCREEN_HEIGHT - 60 },
+                start: { x: s(18), y: SCREEN_HEIGHT - s(90) },
+                end: { x: s(150), y: SCREEN_HEIGHT - s(55) },
             }),
             new WallSegment({
-                start: { x: SCREEN_WIDTH - 18, y: SCREEN_HEIGHT - 90 },
-                end: { x: SCREEN_WIDTH - 105, y: SCREEN_HEIGHT - 60 },
+                start: { x: SCREEN_WIDTH - s(18), y: SCREEN_HEIGHT - s(90) },
+                end: { x: SCREEN_WIDTH - s(150), y: SCREEN_HEIGHT - s(55) },
             }),
         ],
     });
