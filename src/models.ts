@@ -38,10 +38,8 @@ type Acceleration = {
     ay: Pixels;
 };
 
-export interface StationaryObject {
-    position: Position;
-    radius: Pixels;
-    bounciness: number;
+export interface AnimatedObject {
+    updateAnimation(deltaTimeMs: Milliseconds): void
 }
 
 export interface StationarySegment {
@@ -106,10 +104,19 @@ export class SteelBall implements MovableObject {
     }
 }
 
-export class Bumper implements StationaryObject {
+type ActivationState = {
+    animationInterval: Milliseconds | false;
+}
+
+export class Bumper implements AnimatedObject {
     position: Position;
     radius: Pixels;
+    restRadius: Pixels;
     bounciness: number;
+
+    static ANIMATION_DURATION: Milliseconds = 500;
+
+    activationState: ActivationState = {animationInterval: false};
 
     constructor({
         x,
@@ -124,7 +131,49 @@ export class Bumper implements StationaryObject {
     }) {
         this.position = { x, y };
         this.radius = radius;
+        this.restRadius = radius;
         this.bounciness = bounciness;
+    }
+
+    activate() {
+        this.activationState = { animationInterval: Bumper.ANIMATION_DURATION };
+    }
+
+    updateAnimation(deltaTimeMs: Milliseconds) {
+        const { animationInterval } = this.activationState;
+        if (animationInterval === false) return;
+
+        const remaining = animationInterval - deltaTimeMs;
+        const clampedRemaining =
+            remaining > 0 ? remaining : (this.activationState.animationInterval = false);
+
+        // Normalized progress 0..1
+        const t =
+            remaining > 0
+                ? 1 - remaining / Bumper.ANIMATION_DURATION
+                : 1;
+
+        let scale: number;
+        if (t < 0.4) {
+            // Contract
+            scale = 1 + (0.85 - 1) * (t / 0.4);
+        } else if (t < 0.8) {
+            // Expand past 1
+            scale = 0.85 + (1.08 - 0.85) * ((t - 0.4) / 0.4);
+        } else {
+            // Settle back to rest
+            scale = 1.08 + (1 - 1.08) * ((t - 0.8) / 0.2);
+        }
+
+        this.radius = this.restRadius * scale;
+
+        // End of animation, reset radius and timer.
+        if (remaining <= 0) {
+            this.radius = this.restRadius;
+            this.activationState = { animationInterval: false };
+        } else {
+            this.activationState = { animationInterval: clampedRemaining };
+        }
     }
 }
 

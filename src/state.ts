@@ -41,6 +41,10 @@ export class GameObjects {
     allCollideableObjects() {
         return [...this.bumpers, ...this.walls, this.flipperL, this.flipperR];
     }
+
+    allAnimatedObjects() {
+        return [...this.bumpers];
+    }
 }
 
 export const spawnBall = () => {

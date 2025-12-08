@@ -57,7 +57,12 @@ const sketch = (p: p5) => {
         // Update flippers first so collision sees their current pose.
         flipperL.updatePosition(p.deltaTime);
         flipperR.updatePosition(p.deltaTime);
-
+        
+        // Advance animations (bumpers)
+        gameObjects
+            .allAnimatedObjects()
+            .forEach((obj) => obj.updateAnimation(p.deltaTime));
+            
         // Update balls with substeps to reduce tunneling, then resolve collisions.
         const substeps = Math.max(1, Math.ceil(p.deltaTime / 8));
         const stepDt = p.deltaTime / substeps;
@@ -80,6 +85,7 @@ const sketch = (p: p5) => {
         gameObjects.balls = gameObjects.balls.filter(
             (ball) => ball.position.y - ball.size.height * 0.5 <= SCREEN_HEIGHT,
         );
+
 
         gameObjects.allObjects().forEach(draw.bind(null, p));
     };

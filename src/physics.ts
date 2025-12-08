@@ -172,6 +172,8 @@ export function resolveBallBumperCollision(ball: SteelBall, bumper: Bumper) {
         ball.velocity.vy = vy - bounce * normal.y;
     }
 
+    bumper.activate();
+
     return true;
 }
 
