@@ -1,5 +1,7 @@
 import {
     Bumper,
+    DropTarget,
+    DropTargetSet,
     Flipper,
     StationarySegment,
     SteelBall,
@@ -173,7 +175,7 @@ export function resolveBallBumperCollision(ball: SteelBall, bumper: Bumper) {
     }
 
     bumper.activate();
-    bumper.registerPoints(Bumper.POINTS_ON_COLLISION);
+    bumper.scoringCounter.registerPoints(Bumper.POINTS_ON_COLLISION);
 
     return true;
 }
@@ -199,7 +201,38 @@ export function resolveBallSegmentCollision(
     return true;
 }
 
-type CollideableObject = Flipper | Bumper | WallSegment;
+export function resolveBallDropTargetCollision(
+    ball: SteelBall,
+    target: DropTarget,
+): boolean {
+    if (target.isDown) return false;
+    // Treat the target as a vertical segment for collision; height handled via center position.
+    const halfHeight = target.height * 0.5;
+    const segment: StationarySegment = {
+        start: { x: target.position.x, y: target.position.y - halfHeight },
+        end: { x: target.position.x, y: target.position.y + halfHeight },
+        thickness: target.width,
+        restitution: target.restitution,
+    };
+    const hit = resolveBallSegmentCollision(ball, segment);
+    if (hit) {
+        const owningSet = target.set;
+        owningSet.hit(target);
+        target.scoringCounter.registerPoints(DropTarget.POINTS_ON_HIT);
+        if (target.set.isCleared())
+            target.set.scoringCounter.registerPoints(
+                DropTargetSet.POINTS_ON_COMPLETION,
+            );
+    }
+    return hit;
+}
+
+type CollideableObject =
+    | Flipper
+    | Bumper
+    | WallSegment
+    | DropTarget
+    | DropTargetSet;
 
 export function resolveCollisions(ball: SteelBall, object: CollideableObject) {
     if (object instanceof Flipper) {
@@ -208,6 +241,10 @@ export function resolveCollisions(ball: SteelBall, object: CollideableObject) {
         resolveBallBumperCollision(ball, object);
     } else if (object instanceof WallSegment) {
         resolveBallSegmentCollision(ball, object);
+    } else if (object instanceof DropTarget) {
+        resolveBallDropTargetCollision(ball, object);
+    } else if (object instanceof DropTargetSet) {
+        // Sets themselves are not directly collideable; ignore.
     } else {
         throw new Error('Cannot resolve collisions for unrecognized object');
     }

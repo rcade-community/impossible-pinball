@@ -1,9 +1,11 @@
-import { p5InstanceExtensions } from 'p5';
 import {
     DEFAULT_BALL_SIZE,
     DEFAULT_BALL_DRAG,
     DEFAULT_BUMPER_BOUNCINESS,
     DEFAULT_BUMPER_RADIUS,
+    DEFAULT_DROP_TARGET_HEIGHT,
+    DEFAULT_DROP_TARGET_RESTITUTION,
+    DEFAULT_DROP_TARGET_WIDTH,
     DEFAULT_FLIPPER_LENGTH,
     DEFAULT_FLIPPER_THICKNESS,
     DEFAULT_GRAVITY,
@@ -42,9 +44,8 @@ export interface AnimatedObject {
     updateAnimation(deltaTimeMs: Milliseconds): void;
 }
 
-interface ScoringObject {
-    registerPoints(points: number): void;
-    releasePoints(): number;
+export interface ScoringObject {
+    scoringCounter: ScoringCounter;
 }
 
 export interface StationarySegment {
@@ -116,15 +117,21 @@ type ActivationState = {
 class ScoringCounter {
     points: number = 0;
 
-    addPoints(points: number): void {
+    registerPoints(points: number): void {
         this.points += points;
     }
 
-    getPoints() {
+    releasePoints(): number {
+        const points = this.getPoints();
+        this.clear();
+        return points;
+    }
+
+    private getPoints() {
         return this.points;
     }
 
-    clear(): void {
+    private clear(): void {
         this.points = 0;
     }
 }
@@ -198,15 +205,98 @@ export class Bumper implements AnimatedObject, ScoringObject {
             this.activationState = { animationInterval: clampedRemaining };
         }
     }
+}
 
-    registerPoints(points: number) {
-        this.scoringCounter.addPoints(points);
+type DropTargetOptions = {
+    x: Pixels;
+    y: Pixels;
+    width?: Pixels;
+    height?: Pixels;
+    restitution?: number;
+    set: DropTargetSet;
+};
+
+export class DropTarget implements ScoringObject {
+    position: Position;
+    width: Pixels;
+    height: Pixels;
+    restitution: number;
+    isDown: boolean = false;
+    set: DropTargetSet;
+    static POINTS_ON_HIT = 100;
+    scoringCounter = new ScoringCounter();
+
+    static DROP_TARGET_RESET_TIME: Milliseconds = 3000;
+
+    constructor({
+        x,
+        y,
+        set,
+        width = DEFAULT_DROP_TARGET_WIDTH,
+        height = DEFAULT_DROP_TARGET_HEIGHT,
+        restitution = DEFAULT_DROP_TARGET_RESTITUTION,
+    }: DropTargetOptions) {
+        this.position = { x, y };
+        this.width = width;
+        this.height = height;
+        this.restitution = restitution;
+        this.set = set;
     }
 
-    releasePoints(): number {
-        const points = this.scoringCounter.getPoints();
-        this.scoringCounter.clear();
-        return points;
+    activate() {
+        console.log('activate');
+        this.isDown = true;
+    }
+
+    reset() {
+        console.log('reset');
+        this.isDown = false;
+    }
+}
+
+export class DropTargetSet implements AnimatedObject, ScoringObject {
+    targets: DropTarget[] = [];
+    windowTimer: Milliseconds = 0;
+    scoringCounter = new ScoringCounter();
+
+    static POINTS_ON_COMPLETION = 1500;
+    static DROP_TARGET_SET_WINDOW_MS = 8000;
+
+    static create(
+        dropTargetOptions: Omit<DropTargetOptions, 'set'>[],
+    ): DropTargetSet {
+        const s = new DropTargetSet();
+        s.targets = dropTargetOptions.map(
+            (options) =>
+                new DropTarget({
+                    ...options,
+                    set: s,
+                }),
+        );
+        return s;
+    }
+
+    hit(target: DropTarget) {
+        target.activate();
+        this.windowTimer = DropTargetSet.DROP_TARGET_SET_WINDOW_MS;
+    }
+
+    updateAnimation(deltaTimeMs: Milliseconds) {
+        if (this.windowTimer > 0) {
+            this.windowTimer -= deltaTimeMs;
+            if (this.windowTimer <= 0) {
+                // Window expired; reset all targets
+                this.targets.forEach((t) => t.reset());
+            }
+        }
+    }
+
+    getTargets(): DropTarget[] {
+        return this.targets;
+    }
+
+    isCleared(): boolean {
+        return this.getTargets().every((target) => target.isDown);
     }
 }
 

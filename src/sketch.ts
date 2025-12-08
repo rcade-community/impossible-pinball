@@ -88,9 +88,10 @@ const sketch = (p: p5) => {
         );
 
         gameObjects.allScoringObjects().forEach((object) => {
-            gameState.incrementScore(object.releasePoints());
+            const points = object.scoringCounter.releasePoints();
+            if (points) gameState.incrementScore(points);
         });
-        drawScore(p, gameState.score);
+        drawScore(p, gameState.scoring);
 
         gameObjects.allObjects().forEach(draw.bind(null, p));
     };

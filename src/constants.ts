@@ -13,6 +13,11 @@ export const DEFAULT_BUMPER_BOUNCINESS = 0.9;
 export const DEFAULT_WALL_THICKNESS = 6 * GAME_SCALE;
 export const DEFAULT_WALL_RESTITUTION = 0.8;
 export const MAX_BALL_SPEED = 900; // clamp after high-energy collisions
+export const DEFAULT_DROP_TARGET_WIDTH = 18 * GAME_SCALE;
+export const DEFAULT_DROP_TARGET_HEIGHT = 10 * GAME_SCALE;
+export const DEFAULT_DROP_TARGET_RESTITUTION = 0.4;
+export const DROP_TARGET_SET_BONUS = 500;
+export const DROP_TARGET_SET_WINDOW = 5000; // ms window to clear a set
 export const DEFAULT_LEFT_FLIPPER_ANGLES = {
     restAngle: 0.6,
     flippedAngle: 0.35 * -1,
