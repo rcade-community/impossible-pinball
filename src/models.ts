@@ -162,6 +162,8 @@ export class Flipper implements MovableObject {
 
     // Rotation state
     angle: Radians;
+    previousAngle: Radians;
+    angularVelocity: RadiansPerSecond = 0;
 
     // Controls / limits
     restAngle: Radians;
@@ -210,18 +212,23 @@ export class Flipper implements MovableObject {
         this.returnSpeed = returnSpeed;
 
         this.angle = restAngle;
+        this.previousAngle = restAngle;
     }
 
-    getTipPosition(): Position {
+    getTipPosition(angle: Radians = this.angle): Position {
         const dir = this.handedness === 'left' ? 1 : -1;
         return {
-            x: this.pivot.x + Math.cos(this.angle) * this.length * dir,
-            y: this.pivot.y + Math.sin(this.angle) * this.length * dir,
+            x: this.pivot.x + Math.cos(angle) * this.length * dir,
+            y: this.pivot.y + Math.sin(angle) * this.length * dir,
         };
     }
 
-    getSegment(): { a: Position; b: Position } {
-        return { a: { ...this.pivot }, b: this.getTipPosition() };
+    getSegment(angle: Radians = this.angle): { a: Position; b: Position } {
+        return { a: { ...this.pivot }, b: this.getTipPosition(angle) };
+    }
+
+    getPreviousSegment(): { a: Position; b: Position } {
+        return this.getSegment(this.previousAngle);
     }
 
     activate() {
@@ -233,18 +240,22 @@ export class Flipper implements MovableObject {
     }
 
     updatePosition(deltaTimeMs: Milliseconds) {
+        const deltaTimeSec = deltaTimeMs / 1000;
+        this.previousAngle = this.angle;
         const targetAngle = this.isActivated
             ? this.flippedAngle
             : this.restAngle;
         const speed = this.isActivated ? this.flipSpeed : this.returnSpeed;
-        const maxDelta = speed * (deltaTimeMs / 1000);
+        const maxDelta = speed * deltaTimeSec;
         const delta = targetAngle - this.angle;
 
         if (Math.abs(delta) <= maxDelta) {
             this.angle = targetAngle;
+            this.angularVelocity = 0;
             return;
         }
 
         this.angle += Math.sign(delta) * maxDelta;
+        this.angularVelocity = (this.angle - this.previousAngle) / deltaTimeSec;
     }
 }

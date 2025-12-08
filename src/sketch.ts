@@ -58,13 +58,17 @@ const sketch = (p: p5) => {
         flipperL.updatePosition(p.deltaTime);
         flipperR.updatePosition(p.deltaTime);
 
-        // Update balls, then resolve collisions against flippers.
+        // Update balls with substeps to reduce tunneling, then resolve collisions.
+        const substeps = Math.max(1, Math.ceil(p.deltaTime / 8));
+        const stepDt = p.deltaTime / substeps;
         for (let i = 0; i < balls.length; i += 1) {
             const ball = balls[i];
-            ball.updatePosition(p.deltaTime);
-            gameObjects
-                .allCollideableObjects()
-                .forEach(resolveCollisions.bind(null, ball));
+            for (let s = 0; s < substeps; s += 1) {
+                ball.updatePosition(stepDt);
+                gameObjects
+                    .allCollideableObjects()
+                    .forEach(resolveCollisions.bind(null, ball));
+            }
         }
 
         // Drop a new ball on DPAD down

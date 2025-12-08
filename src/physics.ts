@@ -5,9 +5,15 @@ import {
     SteelBall,
     WallSegment,
 } from './models';
-import { DEFAULT_FLIPPER_RESTITUTION } from './constants';
+import { DEFAULT_FLIPPER_RESTITUTION, MAX_BALL_SPEED } from './constants';
 
 type Point = { x: number; y: number };
+type CollisionResult = {
+    hit: boolean;
+    normal: Point;
+    penetration: number;
+    contact: Point;
+};
 
 function closestPointOnSegment(a: Point, b: Point, p: Point): Point {
     const abx = b.x - a.x;
@@ -26,39 +32,114 @@ function closestPointOnSegment(a: Point, b: Point, p: Point): Point {
     };
 }
 
-export function resolveBallFlipperCollision(
+function collideBallWithSegment(
     ball: SteelBall,
-    flipper: Flipper,
-): boolean {
-    const segment = flipper.getSegment();
+    segment: StationarySegment,
+): CollisionResult {
     const ballRadius = ball.size.width * 0.5;
-    const flipperRadius = flipper.thickness * 0.5;
-    const maxDistance = ballRadius + flipperRadius;
+    const segmentRadius = segment.thickness * 0.5;
+    const maxDistance = ballRadius + segmentRadius;
 
-    const closest = closestPointOnSegment(segment.a, segment.b, ball.position);
+    const closest = closestPointOnSegment(
+        segment.start,
+        segment.end,
+        ball.position,
+    );
     const dx = ball.position.x - closest.x;
     const dy = ball.position.y - closest.y;
     const distanceSq = dx * dx + dy * dy;
 
     if (distanceSq > maxDistance * maxDistance) {
-        return false;
+        return {
+            hit: false,
+            normal: { x: 0, y: 0 },
+            penetration: 0,
+            contact: closest,
+        };
     }
 
     const distance = Math.sqrt(distanceSq) || 0.0001;
     const normal = { x: dx / distance, y: dy / distance };
     const penetration = maxDistance - distance;
 
+    return { hit: true, normal, penetration, contact: closest };
+}
+
+function clampVelocity(vx: number, vy: number) {
+    const speedSq = vx * vx + vy * vy;
+    if (speedSq <= MAX_BALL_SPEED * MAX_BALL_SPEED) {
+        return { vx, vy };
+    }
+    const speed = Math.sqrt(speedSq) || 1;
+    const scale = MAX_BALL_SPEED / speed;
+    return { vx: vx * scale, vy: vy * scale };
+}
+
+export function resolveBallFlipperCollision(
+    ball: SteelBall,
+    flipper: Flipper,
+): boolean {
+    const segments: StationarySegment[] = [
+        {
+            start: flipper.getSegment().a,
+            end: flipper.getSegment().b,
+            thickness: flipper.thickness,
+            restitution: DEFAULT_FLIPPER_RESTITUTION,
+        },
+        {
+            start: flipper.getPreviousSegment().a,
+            end: flipper.getPreviousSegment().b,
+            thickness: flipper.thickness,
+            restitution: DEFAULT_FLIPPER_RESTITUTION,
+        },
+        {
+            start: flipper.getPreviousSegment().b,
+            end: flipper.getSegment().b,
+            thickness: flipper.thickness,
+            restitution: DEFAULT_FLIPPER_RESTITUTION,
+        },
+    ];
+
+    let best: CollisionResult | null = null;
+
+    for (let i = 0; i < segments.length; i += 1) {
+        const hit = collideBallWithSegment(ball, segments[i]);
+        if (hit.hit && (!best || hit.penetration > best.penetration)) {
+            best = hit;
+        }
+    }
+
+    if (!best) return false;
+
+    const { normal, penetration, contact } = best;
+
     // Push the ball out of the flipper capsule along the collision normal.
     ball.position.x += normal.x * penetration;
     ball.position.y += normal.y * penetration;
 
-    // Reflect velocity across the collision normal with some restitution.
-    const { vx, vy } = ball.velocity;
-    const vn = vx * normal.x + vy * normal.y;
+    // Surface velocity at the contact point due to flipper rotation.
+    const r = {
+        x: contact.x - flipper.pivot.x,
+        y: contact.y - flipper.pivot.y,
+    };
+    const surfaceVelocity = {
+        x: -flipper.angularVelocity * r.y,
+        y: flipper.angularVelocity * r.x,
+    };
+
+    // Reflect relative velocity across the collision normal with restitution.
+    const relVx = ball.velocity.vx - surfaceVelocity.x;
+    const relVy = ball.velocity.vy - surfaceVelocity.y;
+    const vn = relVx * normal.x + relVy * normal.y;
     if (vn < 0) {
         const bounce = (1 + DEFAULT_FLIPPER_RESTITUTION) * vn;
-        ball.velocity.vx = vx - bounce * normal.x;
-        ball.velocity.vy = vy - bounce * normal.y;
+        const newRelVx = relVx - bounce * normal.x;
+        const newRelVy = relVy - bounce * normal.y;
+        const nextVx = newRelVx + surfaceVelocity.x;
+        const nextVy = newRelVy + surfaceVelocity.y;
+        const clamped = clampVelocity(nextVx, nextVy);
+        ball.velocity.vx = clamped.vx;
+        ball.velocity.vy = clamped.vy;
     }
 
     return true;
@@ -98,37 +179,18 @@ export function resolveBallSegmentCollision(
     ball: SteelBall,
     segment: StationarySegment,
 ): boolean {
-    const ballRadius = ball.size.width * 0.5;
-    const segmentRadius = segment.thickness * 0.5;
-    const maxDistance = ballRadius + segmentRadius;
+    const result = collideBallWithSegment(ball, segment);
+    if (!result.hit) return false;
 
-    const closest = closestPointOnSegment(
-        segment.start,
-        segment.end,
-        ball.position,
-    );
-    const dx = ball.position.x - closest.x;
-    const dy = ball.position.y - closest.y;
-    const distanceSq = dx * dx + dy * dy;
-
-    if (distanceSq > maxDistance * maxDistance) {
-        return false;
-    }
-
-    const distance = Math.sqrt(distanceSq) || 0.0001;
-    const normal = { x: dx / distance, y: dy / distance };
-    const penetration = maxDistance - distance;
-
-    ball.position.x += normal.x * penetration;
-    ball.position.y += normal.y * penetration;
+    ball.position.x += result.normal.x * result.penetration;
+    ball.position.y += result.normal.y * result.penetration;
 
     const { vx, vy } = ball.velocity;
-    const vn = vx * normal.x + vy * normal.y;
+    const vn = vx * result.normal.x + vy * result.normal.y;
     if (vn < 0) {
-        const restitution = segment.restitution;
-        const bounce = (1 + restitution) * vn;
-        ball.velocity.vx = vx - bounce * normal.x;
-        ball.velocity.vy = vy - bounce * normal.y;
+        const bounce = (1 + segment.restitution) * vn;
+        ball.velocity.vx = vx - bounce * result.normal.x;
+        ball.velocity.vy = vy - bounce * result.normal.y;
     }
 
     return true;
