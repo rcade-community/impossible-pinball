@@ -39,7 +39,12 @@ type Acceleration = {
 };
 
 export interface AnimatedObject {
-    updateAnimation(deltaTimeMs: Milliseconds): void
+    updateAnimation(deltaTimeMs: Milliseconds): void;
+}
+
+interface ScoringObject {
+    registerPoints(points: number): void;
+    releasePoints(): number;
 }
 
 export interface StationarySegment {
@@ -106,9 +111,25 @@ export class SteelBall implements MovableObject {
 
 type ActivationState = {
     animationInterval: Milliseconds | false;
+};
+
+class ScoringCounter {
+    points: number = 0;
+
+    addPoints(points: number): void {
+        this.points += points;
+    }
+
+    getPoints() {
+        return this.points;
+    }
+
+    clear(): void {
+        this.points = 0;
+    }
 }
 
-export class Bumper implements AnimatedObject {
+export class Bumper implements AnimatedObject, ScoringObject {
     position: Position;
     radius: Pixels;
     restRadius: Pixels;
@@ -116,7 +137,10 @@ export class Bumper implements AnimatedObject {
 
     static ANIMATION_DURATION: Milliseconds = 500;
 
-    activationState: ActivationState = {animationInterval: false};
+    activationState: ActivationState = { animationInterval: false };
+
+    static POINTS_ON_COLLISION = 50;
+    scoringCounter = new ScoringCounter();
 
     constructor({
         x,
@@ -145,13 +169,12 @@ export class Bumper implements AnimatedObject {
 
         const remaining = animationInterval - deltaTimeMs;
         const clampedRemaining =
-            remaining > 0 ? remaining : (this.activationState.animationInterval = false);
+            remaining > 0
+                ? remaining
+                : (this.activationState.animationInterval = false);
 
         // Normalized progress 0..1
-        const t =
-            remaining > 0
-                ? 1 - remaining / Bumper.ANIMATION_DURATION
-                : 1;
+        const t = remaining > 0 ? 1 - remaining / Bumper.ANIMATION_DURATION : 1;
 
         let scale: number;
         if (t < 0.4) {
@@ -174,6 +197,16 @@ export class Bumper implements AnimatedObject {
         } else {
             this.activationState = { animationInterval: clampedRemaining };
         }
+    }
+
+    registerPoints(points: number) {
+        this.scoringCounter.addPoints(points);
+    }
+
+    releasePoints(): number {
+        const points = this.scoringCounter.getPoints();
+        this.scoringCounter.clear();
+        return points;
     }
 }
 

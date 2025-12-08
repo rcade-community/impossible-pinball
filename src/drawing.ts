@@ -1,5 +1,6 @@
-import { p5InstanceExtensions } from 'p5';
+import p5, { p5InstanceExtensions } from 'p5';
 import { Bumper, Flipper, SteelBall, WallSegment } from './models';
+import { SCREEN_HEIGHT, SCREEN_WIDTH } from './constants';
 
 export function drawBall(p: p5InstanceExtensions, ball: SteelBall) {
     const { x, y } = ball.position;
@@ -67,4 +68,14 @@ export function draw(p: p5InstanceExtensions, object: DrawableObject) {
     } else {
         throw new Error('Cannot draw unrecognized object');
     }
+}
+
+export function drawScore(p: p5InstanceExtensions, score: number) {
+    p.push();
+    p.translate(SCREEN_WIDTH - 40, SCREEN_HEIGHT - 20)
+        .fill(230)
+        .textFont('monospace')
+        .textSize(10)
+        .text(score, 0, 0);
+    p.pop();
 }

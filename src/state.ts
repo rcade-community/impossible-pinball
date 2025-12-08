@@ -45,6 +45,23 @@ export class GameObjects {
     allAnimatedObjects() {
         return [...this.bumpers];
     }
+
+    allScoringObjects() {
+        return [...this.bumpers];
+    }
+}
+
+export class GameState {
+    objects: GameObjects;
+    score: number = 0;
+
+    constructor(objects: GameObjects) {
+        this.objects = objects;
+    }
+
+    incrementScore(n: number) {
+        this.score += n;
+    }
 }
 
 export const spawnBall = () => {
@@ -56,55 +73,60 @@ export const spawnBall = () => {
     });
 };
 
-export const initializeNewGame = (): GameObjects => {
+export const initializeNewGame = (): GameState => {
     const s = (v: number) => v * GAME_SCALE;
 
-    return new GameObjects({
-        balls: [spawnBall()],
-        flipperL: new Flipper({
-            handedness: 'left',
-            x: s(155),
-            y: SCREEN_HEIGHT - s(50),
+    return new GameState(
+        new GameObjects({
+            balls: [spawnBall()],
+            flipperL: new Flipper({
+                handedness: 'left',
+                x: s(155),
+                y: SCREEN_HEIGHT - s(50),
+            }),
+            flipperR: new Flipper({
+                handedness: 'right',
+                x: SCREEN_WIDTH - s(155),
+                y: SCREEN_HEIGHT - s(50),
+            }),
+            bumpers: [
+                // Keep bumpers higher and off the center line to leave a clear path down
+                new Bumper({
+                    x: SCREEN_WIDTH / 2 - s(80),
+                    y: SCREEN_HEIGHT / 3,
+                }),
+                new Bumper({
+                    x: SCREEN_WIDTH / 2 + s(80),
+                    y: SCREEN_HEIGHT / 3,
+                }),
+                new Bumper({
+                    x: SCREEN_WIDTH / 2,
+                    y: SCREEN_HEIGHT / 4,
+                }),
+            ],
+            walls: [
+                // Vertical side walls
+                new WallSegment({
+                    start: { x: s(18), y: 0 },
+                    end: { x: s(18), y: SCREEN_HEIGHT - s(90) },
+                }),
+                new WallSegment({
+                    start: { x: SCREEN_WIDTH - s(18), y: 0 },
+                    end: { x: SCREEN_WIDTH - s(18), y: SCREEN_HEIGHT - s(90) },
+                }),
+                // Sloped guides to feed balls back to flippers
+                new WallSegment({
+                    start: { x: s(18), y: SCREEN_HEIGHT - s(90) },
+                    end: { x: s(150), y: SCREEN_HEIGHT - s(55) },
+                }),
+                new WallSegment({
+                    start: {
+                        x: SCREEN_WIDTH - s(18),
+                        y: SCREEN_HEIGHT - s(90),
+                    },
+                    end: { x: SCREEN_WIDTH - s(150), y: SCREEN_HEIGHT - s(55) },
+                }),
+            ],
         }),
-        flipperR: new Flipper({
-            handedness: 'right',
-            x: SCREEN_WIDTH - s(155),
-            y: SCREEN_HEIGHT - s(50),
-        }),
-        bumpers: [
-            // Keep bumpers higher and off the center line to leave a clear path down
-            new Bumper({
-                x: SCREEN_WIDTH / 2 - s(80),
-                y: SCREEN_HEIGHT / 3,
-            }),
-            new Bumper({
-                x: SCREEN_WIDTH / 2 + s(80),
-                y: SCREEN_HEIGHT / 3,
-            }),
-            new Bumper({
-                x: SCREEN_WIDTH / 2,
-                y: SCREEN_HEIGHT / 4,
-            }),
-        ],
-        walls: [
-            // Vertical side walls
-            new WallSegment({
-                start: { x: s(18), y: 0 },
-                end: { x: s(18), y: SCREEN_HEIGHT - s(90) },
-            }),
-            new WallSegment({
-                start: { x: SCREEN_WIDTH - s(18), y: 0 },
-                end: { x: SCREEN_WIDTH - s(18), y: SCREEN_HEIGHT - s(90) },
-            }),
-            // Sloped guides to feed balls back to flippers
-            new WallSegment({
-                start: { x: s(18), y: SCREEN_HEIGHT - s(90) },
-                end: { x: s(150), y: SCREEN_HEIGHT - s(55) },
-            }),
-            new WallSegment({
-                start: { x: SCREEN_WIDTH - s(18), y: SCREEN_HEIGHT - s(90) },
-                end: { x: SCREEN_WIDTH - s(150), y: SCREEN_HEIGHT - s(55) },
-            }),
-        ],
-    });
+    );
 };

@@ -1,14 +1,14 @@
 import p5 from 'p5';
 import { SYSTEM } from '@rcade/plugin-input-classic';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from './constants';
-import { draw } from './drawing';
+import { draw, drawScore } from './drawing';
 import { ButtonA, ButtonB, DpadDown } from './ui';
 import { resolveCollisions } from './physics';
-import { GameObjects, initializeNewGame, spawnBall } from './state';
+import { GameState, initializeNewGame, spawnBall } from './state';
 
 const sketch = (p: p5) => {
     let gameStarted = false;
-    let gameObjects: GameObjects;
+    let gameState: GameState;
 
     p.setup = () => {
         p.createCanvas(SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -38,7 +38,7 @@ const sketch = (p: p5) => {
             if (SYSTEM.ONE_PLAYER) {
                 // Initialize game
                 gameStarted = true;
-                gameObjects = initializeNewGame();
+                gameState = initializeNewGame();
             }
             return;
         }
@@ -47,7 +47,8 @@ const sketch = (p: p5) => {
         ButtonB.tick();
         DpadDown.tick();
 
-        const { balls, flipperL, flipperR, bumpers, walls } = gameObjects;
+        const gameObjects = gameState.objects;
+        const { balls, flipperL, flipperR } = gameObjects;
 
         if (ButtonA.newlyPressed()) flipperL.activate();
         if (ButtonA.newlyUnpressed()) flipperL.deactivate();
@@ -57,12 +58,12 @@ const sketch = (p: p5) => {
         // Update flippers first so collision sees their current pose.
         flipperL.updatePosition(p.deltaTime);
         flipperR.updatePosition(p.deltaTime);
-        
+
         // Advance animations (bumpers)
         gameObjects
             .allAnimatedObjects()
             .forEach((obj) => obj.updateAnimation(p.deltaTime));
-            
+
         // Update balls with substeps to reduce tunneling, then resolve collisions.
         const substeps = Math.max(1, Math.ceil(p.deltaTime / 8));
         const stepDt = p.deltaTime / substeps;
@@ -86,6 +87,10 @@ const sketch = (p: p5) => {
             (ball) => ball.position.y - ball.size.height * 0.5 <= SCREEN_HEIGHT,
         );
 
+        gameObjects.allScoringObjects().forEach((object) => {
+            gameState.incrementScore(object.releasePoints());
+        });
+        drawScore(p, gameState.score);
 
         gameObjects.allObjects().forEach(draw.bind(null, p));
     };

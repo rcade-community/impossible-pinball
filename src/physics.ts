@@ -173,6 +173,7 @@ export function resolveBallBumperCollision(ball: SteelBall, bumper: Bumper) {
     }
 
     bumper.activate();
+    bumper.registerPoints(Bumper.POINTS_ON_COLLISION);
 
     return true;
 }
