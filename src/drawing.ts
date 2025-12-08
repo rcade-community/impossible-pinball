@@ -1,6 +1,17 @@
 import p5, { p5InstanceExtensions } from 'p5';
-import { Bumper, DropTarget, Flipper, SteelBall, WallSegment } from './models';
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from './constants';
+import {
+    Bumper,
+    DropTarget,
+    DropTargetSet,
+    Flipper,
+    SteelBall,
+    WallSegment,
+} from './models';
+import {
+    SCREEN_HEIGHT,
+    SCREEN_WIDTH,
+    DROP_TARGET_HIGHLIGHT_TIME,
+} from './constants';
 import { ScoringState } from './state';
 
 export function drawBall(p: p5InstanceExtensions, ball: SteelBall) {
@@ -63,6 +74,37 @@ export function drawDropTarget(p: p5InstanceExtensions, target: DropTarget) {
     const yOffset = target.isDown ? target.height * 0.3 : 0;
     p.rectMode(p.CENTER);
     p.rect(target.position.x, target.position.y - yOffset, target.width, h, 2);
+    p.pop();
+}
+
+export function drawDropTargetSetGlow(
+    p: p5InstanceExtensions,
+    set: DropTargetSet,
+) {
+    if (set.highlightTimer <= 0) return;
+    const t = set.highlightTimer / DROP_TARGET_HIGHLIGHT_TIME;
+    const targets = set.getTargets();
+    if (targets.length === 0) return;
+    const xs = targets.map((tgt) => tgt.position.x);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    let minY = Infinity;
+    let maxY = -Infinity;
+    targets.forEach((tgt) => {
+        const h = tgt.isDown ? tgt.height * 0.4 : tgt.height;
+        const centerY = tgt.position.y - (tgt.isDown ? tgt.height * 0.3 : 0);
+        minY = Math.min(minY, centerY - h * 0.5);
+        maxY = Math.max(maxY, centerY + h * 0.5);
+    });
+    const padding = 8;
+    const w = maxX - minX + padding * 2;
+    const h = maxY - minY + padding * 2;
+
+    p.push();
+    p.noStroke();
+    p.fill(255, 230, 140, 120 * t);
+    p.rectMode(p.CENTER);
+    p.rect((minX + maxX) / 2, (minY + maxY) / 2, w, h, 4);
     p.pop();
 }
 

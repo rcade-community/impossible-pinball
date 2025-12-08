@@ -18,6 +18,7 @@ export const DEFAULT_DROP_TARGET_HEIGHT = 10 * GAME_SCALE;
 export const DEFAULT_DROP_TARGET_RESTITUTION = 0.4;
 export const DROP_TARGET_SET_BONUS = 500;
 export const DROP_TARGET_SET_WINDOW = 5000; // ms window to clear a set
+export const DROP_TARGET_HIGHLIGHT_TIME = 800; // ms glow when a set is cleared
 export const DEFAULT_LEFT_FLIPPER_ANGLES = {
     restAngle: 0.6,
     flippedAngle: 0.35 * -1,

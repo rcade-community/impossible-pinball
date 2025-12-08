@@ -11,6 +11,7 @@ import {
     DEFAULT_GRAVITY,
     DEFAULT_LEFT_FLIPPER_ANGLES,
     DEFAULT_RIGHT_FLIPPER_ANGLES,
+    DROP_TARGET_HIGHLIGHT_TIME,
     DEFAULT_WALL_RESTITUTION,
     DEFAULT_WALL_THICKNESS,
 } from './constants';
@@ -244,12 +245,10 @@ export class DropTarget implements ScoringObject {
     }
 
     activate() {
-        console.log('activate');
         this.isDown = true;
     }
 
     reset() {
-        console.log('reset');
         this.isDown = false;
     }
 }
@@ -258,6 +257,7 @@ export class DropTargetSet implements AnimatedObject, ScoringObject {
     targets: DropTarget[] = [];
     windowTimer: Milliseconds = 0;
     scoringCounter = new ScoringCounter();
+    highlightTimer: Milliseconds = 0;
 
     static POINTS_ON_COMPLETION = 1500;
     static DROP_TARGET_SET_WINDOW_MS = 8000;
@@ -279,6 +279,9 @@ export class DropTargetSet implements AnimatedObject, ScoringObject {
     hit(target: DropTarget) {
         target.activate();
         this.windowTimer = DropTargetSet.DROP_TARGET_SET_WINDOW_MS;
+        if (this.isCleared()) {
+            this.highlightTimer = DROP_TARGET_HIGHLIGHT_TIME;
+        }
     }
 
     updateAnimation(deltaTimeMs: Milliseconds) {
@@ -288,6 +291,12 @@ export class DropTargetSet implements AnimatedObject, ScoringObject {
                 // Window expired; reset all targets
                 this.targets.forEach((t) => t.reset());
             }
+        }
+        if (this.highlightTimer > 0) {
+            this.highlightTimer = Math.max(
+                0,
+                this.highlightTimer - deltaTimeMs,
+            );
         }
     }
 

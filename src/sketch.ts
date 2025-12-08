@@ -1,7 +1,7 @@
 import p5 from 'p5';
 import { SYSTEM } from '@rcade/plugin-input-classic';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from './constants';
-import { draw, drawScore } from './drawing';
+import { draw, drawScore, drawDropTargetSetGlow } from './drawing';
 import { ButtonA, ButtonB, DpadDown } from './ui';
 import { resolveCollisions } from './physics';
 import { GameState, initializeNewGame, spawnBall } from './state';
@@ -92,6 +92,11 @@ const sketch = (p: p5) => {
             if (points) gameState.incrementScore(points);
         });
         drawScore(p, gameState.scoring);
+
+        // Draw drop-target set glow first so targets render on top.
+        gameObjects.dropTargetSets.forEach((set) =>
+            drawDropTargetSetGlow(p, set),
+        );
 
         gameObjects.allObjects().forEach(draw.bind(null, p));
     };

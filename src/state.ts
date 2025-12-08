@@ -144,11 +144,13 @@ const initializeDropTargets = (s: ScaleFunction) => {
         height,
     };
 
+    const marginSize = s(5);
+
     const dropTargetSets = [
         DropTargetSet.create([
             {
                 ...partialDropTargetOptions,
-                x: leftCenterX - width - 5,
+                x: leftCenterX - width - marginSize,
             },
             {
                 ...partialDropTargetOptions,
@@ -156,13 +158,13 @@ const initializeDropTargets = (s: ScaleFunction) => {
             },
             {
                 ...partialDropTargetOptions,
-                x: leftCenterX + width + 5,
+                x: leftCenterX + width + marginSize,
             },
         ]),
         DropTargetSet.create([
             {
                 ...partialDropTargetOptions,
-                x: rightCenterX + width + 5,
+                x: rightCenterX + width + marginSize,
             },
             {
                 ...partialDropTargetOptions,
@@ -170,7 +172,7 @@ const initializeDropTargets = (s: ScaleFunction) => {
             },
             {
                 ...partialDropTargetOptions,
-                x: rightCenterX - width - 5,
+                x: rightCenterX - width - marginSize,
             },
         ]),
     ];
